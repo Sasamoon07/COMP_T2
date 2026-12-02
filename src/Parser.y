@@ -43,6 +43,7 @@ import Lexer
     ';'         { TokenSemicolon }
     '.'         { TokenDot }
 
+-- precedencia do mais baixo para o mais alto, associatividade da esquerda para a direita
 %left or
 %left and
 %nonassoc '=' '<>' '<' '<=' '>' '>='
