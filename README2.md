@@ -2,7 +2,7 @@
 
 **Unidade Curricular:** Compiladores (DCC-FCUP)  
 **Instituição:** DCC-FCUP  
-**Entrega:** `COMP_TP2.zip` (código-fonte) e `README.pdf`  
+**Entrega:** `COMP TP2.zip` (código-fonte) e `README.pdf`  
 **Simulador MIPS:** [MARS](https://github.com/dpetersanderson/MARS)
 
 ---
@@ -204,6 +204,15 @@ Quando o código é lido de `stdin`, a saída é gravada em `output.asm`.
 2. Aceder a **File → Open...** e selecionar o ficheiro `.asm` gerado pelo compilador.
 3. Premir **F3** (*Assemble*) para montar o código MIPS.
 4. Premir **F5** (*Run*) para executar o programa e visualizar o resultado na consola de I/O do MARS.
+
+Também é possível executar o teste em modo de linha de comandos:
+
+```bash
+cabal run pascal-parser -- src/examples/teste1.pas src/examples/teste1.asm
+printf '5\n' | java -jar Mars4_5.jar nc src/examples/teste1.asm
+```
+
+Validação realizada com MARS 4.5: para a entrada `5`, o programa `teste1.pas` produziu `0`, o resultado esperado.
 
 ---
 
