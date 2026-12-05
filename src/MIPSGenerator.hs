@@ -15,7 +15,7 @@ collectStrings = foldr collect []
     collect (IfZ e _) acc    = collectExpr e acc
     collect (IfNZ e _) acc   = collectExpr e acc
     collect (Param e) acc    = collectExpr e acc
-    collect (Return e) acc   = collectExpr e acc
+    collect (Return (Just e)) acc = collectExpr e acc
     collect _ acc            = acc
 
 collectExpr :: TACExpr -> [String] -> [String]
@@ -95,9 +95,11 @@ instrToMIPS mp (Param expr) =
        , "  syscall"
        ]
 
-instrToMIPS mp (Return expr) =
+instrToMIPS mp (Return (Just expr)) =
     let (reg, code) = exprToMIPS mp expr
-    in lines code ++ ["  move $v0, " ++ reg]
+    in lines code ++ ["  move $v0, " ++ reg, "  jr $ra"]
+
+instrToMIPS _ (Return Nothing) = ["  jr $ra"]
 
 -- Chamadas de I/O de Pascal (writeln, write, readln, read)
 instrToMIPS _ (Call "writeln" _) =
