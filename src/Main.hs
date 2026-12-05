@@ -1,36 +1,51 @@
 module Main where
 
-import AST
-import Parser (parse)
+import AST (Program(..))
 import Lexer (alexScanTokens)
+import MIPSGenerator (generateMIPS)
+import Parser (parse)
+import SemanticAnalysis (analyzeProgram, formatSymbolTable)
 import System.Environment (getArgs)
+import System.FilePath (replaceExtension)
+import TAC (printTAC)
+import TACGenerator (generateTAC)
 
 main :: IO ()
 main = do
-    putStrLn "=== ANALISADOR LÉXICO E SINTÁTICO DE PASCAL ===\n"
-
     args <- getArgs
-    content <- case args of
-        (filePath : _) -> do
-            putStrLn $ "FICHEIRO: " ++ filePath ++ "\n"
-            readFile filePath
+    (inputPath, outputPath, content) <- case args of
+        path : output : _ -> do
+            source <- readFile path
+            pure (Just path, output, source)
+        [path] -> do
+            source <- readFile path
+            pure (Just path, replaceExtension path ".asm", source)
         [] -> do
-            putStrLn "A ler do stdin (termina com Ctrl+D)...\n"
-            getContents
+            putStrLn "A ler do stdin (termina com Ctrl+D)..."
+            source <- getContents
+            pure (Nothing, "output.asm", source)
 
-    putStrLn "CÓDIGO FONTE PASCAL:"
-    putStrLn "===================="
+    putStrLn "=== COMPILADOR DE PASCAL ==="
+    maybe (pure ()) (\path -> putStrLn ("Ficheiro: " ++ path)) inputPath
+    putStrLn "\nCÓDIGO FONTE:"
     putStrLn content
 
-    -- Análise léxica
     let tokens = alexScanTokens content
     putStrLn "TOKENS:"
-    putStrLn "======="
     print tokens
-    putStrLn ""
 
-    -- Análise sintática
     let ast = parse tokens
-    putStrLn "ÁRVORE SINTÁTICA ABSTRATA (AST):"
-    putStrLn "================================"
-    print ast
+    putStrLn "\nÁRVORE SINTÁTICA ABSTRATA:"
+    print (ast :: Program)
+
+    scopes <- either (ioError . userError) pure (analyzeProgram ast)
+    putStrLn "\nTABELA DE SÍMBOLOS:"
+    putStr (formatSymbolTable scopes)
+
+    let tac = generateTAC ast
+    putStrLn "\nCÓDIGO TAC:"
+    putStr (printTAC tac)
+
+    let assembly = generateMIPS tac
+    writeFile outputPath assembly
+    putStrLn ("\nCÓDIGO MIPS guardado em: " ++ outputPath)

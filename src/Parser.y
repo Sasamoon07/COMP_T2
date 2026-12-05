@@ -24,9 +24,12 @@ import Lexer
     true        { TokenTrue }
     false       { TokenFalse }
     write       { TokenWrite }
+    writeln     { TokenWriteln }
     read        { TokenRead }
+    readln      { TokenReadln }
     id          { TokenId $$ }
     int         { TokenInt $$ }
+    string      { TokenString $$ }
     ':='        { TokenAssign }
     '<>'        { TokenNeq }
     '<='        { TokenLeq }
@@ -72,10 +75,13 @@ Statement : id ':=' Expression                  { Assignment $1 $3 }
           | if Expression then Body else Body   { If $2 $4 (Just $6) }
           | while Expression do Body            { While $2 $4 }
           | write '(' Expression ')'            { Write $3 }
+          | writeln '(' Expression ')'          { WriteLn $3 }
           | read '(' id ')'                     { Read $3 }
+          | readln '(' id ')'                   { ReadLn $3 }
 
 Expression : id                                 { Var $1 }
            | int                                { IntLit $1 }
+           | string                             { StrLit $1 }
            | true                               { BoolLit True }
            | false                              { BoolLit False }
            | Expression '+' Expression          { BinOp Add $1 $3 }

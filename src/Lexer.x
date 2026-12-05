@@ -27,9 +27,12 @@ tokens :-
   true                          { \s -> TokenTrue }
   false                         { \s -> TokenFalse }
 
+  writeln                       { \s -> TokenWriteln }
   write                         { \s -> TokenWrite }
+  readln                        { \s -> TokenReadln }
   read                          { \s -> TokenRead }
 
+  \"[^\"]*\"                    { \s -> TokenString (read s) }
   $alpha $alphanum*             { \s -> TokenId s }
   $digit+                       { \s -> TokenInt (read s) }
 
@@ -65,9 +68,12 @@ data Token
   | TokenTrue
   | TokenFalse
   | TokenWrite
+  | TokenWriteln
   | TokenRead
+  | TokenReadln
   | TokenId String
   | TokenInt Integer
+  | TokenString String
   | TokenAssign
   | TokenNeq
   | TokenLeq

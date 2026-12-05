@@ -79,14 +79,24 @@ genStmt (AST.Write expr) = do
     emit $ Param tacExpr
     emit $ TAC.Call "write" 1
 
+genStmt (AST.WriteLn expr) = do
+    tacExpr <- genExpr expr
+    emit $ Param tacExpr
+    emit $ TAC.Call "writeln" 1
+
 genStmt (AST.Read var) = do
     emit $ TAC.Call "read" 0
+    emit $ Assign var (TACVar "$t0")
+
+genStmt (AST.ReadLn var) = do
+    emit $ TAC.Call "readln" 0
     emit $ Assign var (TACVar "$t0")
 
 -- Gera código para expressões de Pascal
 genExpr :: AST.Expression -> GenM TACExpr
 genExpr (AST.Var v)      = return $ TACVar v
 genExpr (AST.IntLit i)   = return $ TACInt i
+genExpr (AST.StrLit s)   = return $ TACStr s
 genExpr (AST.BoolLit b)  = return $ TACBool b
 
 genExpr (AST.BinOp op left right) = do

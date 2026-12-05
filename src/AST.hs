@@ -8,12 +8,15 @@ data Statement
     | If Expression [Statement] (Maybe [Statement])
     | While Expression [Statement]
     | Write Expression
+    | WriteLn Expression
     | Read String
+    | ReadLn String
     deriving (Show, Eq)
 
 data Expression
     = Var String
     | IntLit Integer
+    | StrLit String
     | BoolLit Bool
     | BinOp Op Expression Expression
     | UnOp UnaryOp Expression

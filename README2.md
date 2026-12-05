@@ -33,6 +33,7 @@ COMP_TP2/
 │   ├── Parser.y             # Analisador sintático (Happy)
 │   ├── AST.hs               # Definição da Árvore Sintática Abstrata
 │   ├── SymbolTable.hs       # Tabela de símbolos e gestão de escopos
+│   ├── SemanticAnalysis.hs  # Inferência de tipos e validação semântica
 │   ├── TAC.hs               # Estruturas de dados e impressão do TAC
 │   ├── TACGenerator.hs      # Tradução da AST para instruções TAC
 │   └── MIPSGenerator.hs     # Tradução de TAC para Assembly MIPS
@@ -86,6 +87,12 @@ A tabela de símbolos permite associar cada identificador à respetiva informaç
 - Armazenamento de informação semântica necessária durante a compilação;
 - Gestão da informação necessária para a geração de código.
 
+Como a gramática atual não tem declarações `var`, os identificadores encontrados são registados implicitamente e os tipos são inferidos a partir das atribuições, operações e leituras. A validação semântica rejeita operações e atribuições com tipos incompatíveis. A API suporta escopos aninhados, embora o subconjunto atual ainda não tenha declarações locais.
+
+### 1.1 Análise semântica (`SemanticAnalysis.hs`)
+
+Antes da geração de TAC, o compilador recolhe os identificadores usados, constrói a tabela de símbolos do programa e infere os tipos disponíveis. Verifica a compatibilidade das atribuições, dos operadores aritméticos/lógicos e das condições de `if` e `while`. Como não há declarações explícitas na gramática, identificadores não inicializados permanecem com tipo `UnknownType`; não é feita uma verificação de declaração Pascal tradicional.
+
 ### 2. Código de Três Endereços (`TAC.hs` e `TACGenerator.hs`)
 
 Foi implementado um gerador de código intermédio para a linguagem Pascal considerada no trabalho.
@@ -97,7 +104,7 @@ O gerador produz uma lista de instruções em **Three-Address Code**, permitindo
 - Geração de instruções TAC (`Assign`, `BinOp`, `UnOp`, `Label`, `Goto`, `IfZ`, `IfNZ`, `Param`, `Call`, `Return`);
 - Utilização de variáveis temporárias (`t0`, `t1`, ...) e rótulos (`L0`, `L1`, ...) gerados automaticamente;
 - Representação de operações aritméticas, relacionais e booleanas através de instruções de três endereços;
-- Geração de código para as construções suportadas pelo subconjunto de Pascal (atribuições, `if-then-else`, `while-do`, `writeln`/`write`, `readln`/`read`);
+- Geração de código para as construções suportadas pelo subconjunto de Pascal (atribuições, `if-then-else`, `while-do`, `writeln`/`write`, `readln`/`read` e literais string);
 - Impressão formatada do código TAC gerado pelo compilador no terminal.
 
 ### 3. Gerador de Código MIPS (`MIPSGenerator.hs`)
@@ -109,8 +116,8 @@ O gerador recebe as instruções TAC e produz num ficheiro o código MIPS corres
 #### Funcionalidades
 
 - Conversão de instruções TAC para MIPS 32-bit;
-- Mapeamento de variáveis do programa para registos preservados (`$s0`–`$s7`) e temporários (`$t0`–`$t7`);
-- Geração automática das secções `.data` (literais *string* e *buffers* de leitura) e `.text` (`main:`);
+- Armazenamento de variáveis em posições distintas na secção `.data`; `$t0`–`$t7` guardam temporários e temporários adicionais são preservados na memória (`$t8`/`$t9` são registos de trabalho);
+- Geração automática das secções `.data` (variáveis, literais *string* e *buffers* de leitura) e `.text` (`main:`);
 - Tradução das operações suportadas pelo compilador e chamadas de sistema (`syscall` para escrita, leitura e terminação do programa);
 - Escrita do código MIPS num ficheiro `.asm` executável no simulador MARS.
 
@@ -177,8 +184,16 @@ cabal build
 Para compilar um programa-fonte Pascal (`.pas`), executar:
 
 ```bash
-cabal run pascal-parser -- exemplo.pas
+cabal run pascal-parser -- src/examples/teste1.pas
 ```
+
+O compilador imprime tokens, AST, tabela de símbolos e TAC. Também grava o MIPS ao lado do ficheiro de entrada com a extensão `.asm`. É possível indicar explicitamente o caminho de saída:
+
+```bash
+cabal run pascal-parser -- src/examples/teste1.pas resultado.asm
+```
+
+Quando o código é lido de `stdin`, a saída é gravada em `output.asm`.
 
 ### Testar o Código Gerado no MARS
 
@@ -194,7 +209,7 @@ cabal run pascal-parser -- exemplo.pas
 
 ## Saídas Geradas
 
-O compilador gera o código intermédio e o código Assembly correspondente ao programa de entrada.
+O compilador gera o código intermédio e o código Assembly correspondente ao programa de entrada. O subconjunto atualmente analisado inclui inteiros, booleanos, strings, atribuições, expressões, `if`, `while`, `write`/`writeln` e `read`/`readln`. A leitura é de inteiros e cada chamada de escrita aceita uma expressão.
 
 ### Código TAC
 
@@ -221,3 +236,9 @@ Durante o processo de compilação são disponibilizadas informações que permi
 5. Código MIPS final.
 
 Esta informação permite verificar o resultado de cada fase e facilita a identificação de possíveis erros durante a compilação.
+
+Executar os testes automatizados com:
+
+```bash
+cabal test parser-tests
+```
